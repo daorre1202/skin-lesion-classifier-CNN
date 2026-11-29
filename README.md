@@ -39,13 +39,13 @@
 - Ortiz Requena, D. and Domínguez Merino, E. (2027). *Dataset-Scale Validation of Grad-CAM
   Attention Against Expert Lesion Masks in Dermoscopic Classification*. 14th International
   Conference on Bioimaging (BIOIMAGING 2027), part of BIOSTEC 2027, Valletta, Malta.
-  Accepted as a short paper with oral presentation; to appear in the SCITEPRESS proceedings.
+  Accepted; to appear in the SCITEPRESS proceedings.
   Code and results:
   [tag `v1.2`](https://github.com/daorre1202/skin-lesion-classifier-CNN/releases/tag/v1.2).
 - Ortiz Requena, D. (2026). *Clinically Calibrated Per-Class Decision Thresholds for
   High-Risk Skin Lesion Classification: A Multi-Seed Study on ISIC 2018*. XLIV Congreso
   Anual de la Sociedad Española de Ingeniería Biomédica (CASEIB 2026), València.
-  Presented as an oral communication in November 2026; proceedings pending. Code and results:
+  Presented in November 2026; proceedings pending. Code and results:
   [tag `v1.1.1`](https://github.com/daorre1202/skin-lesion-classifier-CNN/releases/tag/v1.1.1).
 
 ### Versions
