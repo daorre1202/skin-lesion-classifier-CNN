@@ -1,4 +1,4 @@
-# Skin Lesion Classification with CNN Ensemble · Clinical Threshold Calibration · BACC 0.846 ± 0.009
+# Skin Lesion Classification with CNN Ensemble · Clinical Threshold Calibration
 
 <div align="center">
 
@@ -6,7 +6,7 @@
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?style=flat&logo=pytorch&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green?style=flat)
 ![Dataset](https://img.shields.io/badge/Dataset-ISIC%202018%20Task%203-blue?style=flat)
-![BACC](https://img.shields.io/badge/BACC-0.846_±_0.009-brightgreen?style=flat)
+![BACC](https://img.shields.io/badge/BACC_before_calibration_%283_seeds%29-0.846_±_0.009-brightgreen?style=flat)
 ![Grade](https://img.shields.io/badge/TFG_grade-10%2F10-brightgreen?style=flat)
 ![CI](https://github.com/daorre1202/skin-lesion-classifier-CNN/actions/workflows/ci.yml/badge.svg)
 [![Kaggle](https://img.shields.io/badge/Kaggle-Results_Notebook-20BEFF?style=flat&logo=kaggle&logoColor=white)](https://www.kaggle.com/code/danielortizrequena/cnn-ensemble-tta-clinical-thresholds-isic2018)
@@ -46,7 +46,7 @@
   High-Risk Skin Lesion Classification: A Multi-Seed Study on ISIC 2018*. XLIV Congreso
   Anual de la Sociedad Española de Ingeniería Biomédica (CASEIB 2026), València.
   Presented in November 2026; proceedings pending. Code and results:
-  [tag `v1.1.1`](https://github.com/daorre1202/skin-lesion-classifier-CNN/releases/tag/v1.1.1).
+  [tag `v1.1.3`](https://github.com/daorre1202/skin-lesion-classifier-CNN/releases/tag/v1.1.3).
 
 ### Versions
 
@@ -57,9 +57,9 @@ Training code and reported results are identical across all tags. To reproduce t
 | `1.0` | Code and results cited in the thesis | Thesis |
 | `v1.0.1` | Documentation corrections to this README | |
 | `v1.1` | Paired bootstrap of the calibration gain (`scripts/bootstrap_paired.py`) and the seed-42 test probabilities; corrected Mahbod et al. row | |
-| `v1.1.1` | Melanoma sensitivity-target sweep (`scripts/threshold_sweep.py`) | CASEIB 2026 |
+| `v1.1.1` | Melanoma sensitivity-target sweep (`scripts/threshold_sweep.py`) | |
 | `v1.1.2` | [`ERRATA.md`](ERRATA.md); corrected thesis PDF attached to the release | |
-| `v1.1.3` | Lesion overlap between the splits (`scripts/lesion_overlap_check.py`) | |
+| `v1.1.3` | Lesion overlap between the splits (`scripts/lesion_overlap_check.py`) | CASEIB 2026 |
 | `v1.2` | Attention validation against expert lesion masks: notebooks 03 to 05, attention-supervision control, `scripts/attention_stats.py`, figure scripts and result files | BIOIMAGING 2027 |
 
 ---
@@ -183,7 +183,7 @@ The pipeline is designed as a progressive stack, where each component adds measu
 
 | Metric | Value |
 |---|---|
-| TTA Ensemble BACC (mean ± std, 3 seeds) | **0.846 ± 0.009** |
+| TTA Ensemble BACC before calibration (mean ± std, 3 seeds) | **0.846 ± 0.009** |
 | Seed 42 · TTA Ensemble without clinical thresholds | 0.8486 |
 | Seed 42 · TTA Ensemble + clinical thresholds | **0.8546** |
 | Malignant-class BACC without thresholds (seed 42) | 0.7748 ¹ |
@@ -269,7 +269,7 @@ Balanced accuracy reported for ISIC 2018 Task 3. Challenge submissions were eval
 | Mahbod et al. · multi-scale multi-network fusion | 0.862 | Yes | Official test set | Three-level fusion of three CNNs over six crop scales |
 | Gessert et al. · DenseNet+SENet+ResNeXt ensemble | 0.856 | Yes | Official test set | Multi-crop evaluation, loss weighting |
 | Shen et al. · EfficientNet-B2 + augmentation search | 0.853 | No | Custom split | |
-| **This work** · ResNet50+DenseNet121+EfficientNet-B3 | **0.846 ± 0.009** | No | Custom split | TTA ×10, clinical threshold calibration, 3 seeds |
+| **This work** · ResNet50+DenseNet121+EfficientNet-B3 | **0.846 ± 0.009** | No | Custom split | TTA ×10, 3 seeds; BACC before threshold calibration (0.845 ± 0.010 after) |
 | Zhuang et al. · CNN ensemble | 0.845 | No | Official test set | |
 
 > **How to read this table.** The official challenge report states that the highest balanced
@@ -849,7 +849,7 @@ If you use this code or find it useful, please cite:
                (CASEIB 2026)},
   address   = {Val{\`e}ncia, Spain},
   year      = {2026},
-  note      = {Proceedings pending. Code and results: tag v1.1.1}
+  note      = {Proceedings pending. Code and results: tag v1.1.3}
 }
 
 @software{ortiz2026skinlesion,
