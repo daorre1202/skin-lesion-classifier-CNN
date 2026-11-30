@@ -11,14 +11,17 @@ meets a minimum sensitivity target while maintaining a specificity floor.
 Design rationale:
     Two strategies were evaluated for MEL calibration:
     1. F-beta (β=2) with specificity_floor=0.70
-       Found theta≈0.15, which improved MEL sensitivity (+0.05) but
-       severely degraded NV sensitivity (−0.13). NV represents 67% of
+       In earlier experiments it raised MEL sensitivity at the cost of
+       sensitivity on NV, the majority class. NV represents 66% of
        the dataset — high NV error rates have clinical consequences
-       (false positives = avoidable biopsies not flagged correctly).
+       (each NV lesion misclassified as malignant means an avoidable
+       referral or biopsy).
     2. argmax-θ with specificity_floor=0.85
-       Finds the highest theta that satisfies both sensitivity and
-       specificity targets. Achieves sensitivity ≥0.85 for MEL with
-       only a −0.004 impact on global BACC.
+       Searches 199 thresholds in [0.01, 0.99] and returns the highest
+       one whose validation sensitivity and specificity for MEL are
+       both ≥0.85. If none qualifies, the specificity floor is relaxed
+       to 0.50, keeping the sensitivity target, and the search is
+       repeated; if that also fails, it returns 0.5.
 
     Strategy 2 is used in this implementation.
 """

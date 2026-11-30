@@ -68,7 +68,7 @@ Training code and reported results are identical across all tags. To reproduce t
 
 > **Clinical motivation:** Melanoma is the deadliest form of skin cancer, yet its 5-year survival rate exceeds 99% when detected at an early stage. Dermoscopy-based deep learning classifiers can assist dermatologists in screening, but standard accuracy metrics are insufficient for clinical use: a system that correctly classifies 95% of images while missing 30% of melanomas is clinically dangerous. This project addresses that gap by combining a weighted CNN ensemble with per-class probability threshold calibration that explicitly targets **sensitivity ≥ 0.85 for melanoma** and **≥ 0.75 for actinic keratoses**, with at most a marginal change in global balanced accuracy.
 
-This project implements an end-to-end deep learning pipeline for the automated classification of dermoscopic skin lesion images, addressing the **ISIC 2018 Challenge Task 3** (HAM10000 dataset, 11,720 images across all splits, 7 classes). The system is designed with clinical deployment constraints in mind: beyond optimising global accuracy, it incorporates class-specific probability threshold calibration to meet clinically meaningful sensitivity targets for malignant lesions.
+This project implements an end-to-end deep learning pipeline for the automated classification of dermoscopic skin lesion images, addressing the **ISIC 2018 Challenge Task 3** (HAM10000-based dataset, 11,720 images across all splits, 7 classes). The system is designed with clinical deployment constraints in mind: beyond optimising global accuracy, it incorporates class-specific probability threshold calibration to meet clinically meaningful sensitivity targets for malignant lesions.
 
 The pipeline combines three pretrained CNN architectures into a **weighted ensemble**, applies **Test-Time Augmentation (TTA)** at inference, and uses **Grad-CAM** to show where the models look, validated over the whole test set against expert lesion masks (see [Attention validation](#attention-validation-against-expert-lesion-masks)). A robustness analysis across three independent random seeds (42, 7, 123) on two cloud GPU platforms (Google Colab T4, Kaggle P100) gives a standard deviation of ±0.009 BACC, in line with the spread reported for similar ensembles in the literature.
 
@@ -79,6 +79,7 @@ The repository contains both a standalone script (`CodigoTFG_DanielOrtiz.py`) op
 ## Dataset
 
 The project uses the **HAM10000** dataset from the [ISIC 2018 Challenge Task 3](https://challenge.isic-archive.com/landing/2018/47/).
+The 11,720 images are the three official Task 3 sets, merged before splitting: training (10,015 images, HAM10000), validation (193) and test (1,512).
 
 | Class | Full name | Train | Val | Test |
 |---|---|---|---|---|
@@ -131,7 +132,7 @@ Each architectural choice was made deliberately and is documented here for repro
 | Early stopping score | `w·BACC + (1-w)/(1+loss)` | Mixed score reduces noise from oscillating val metrics in imbalanced datasets |
 | Label smoothing | Applied during training; disabled at validation | Smoothing inflates val loss, causing premature LR reduction |
 | EfficientNet Focal γ | 0.0 (standard CE) | γ>0 caused early overfitting for this architecture on this dataset |
-| Clinical threshold method | argmax-θ (F-beta discarded) | F-beta per-class calibration, tested in earlier experiments, cut NV sensitivity by 0.13, the majority class |
+| Clinical threshold method | argmax-θ (F-beta discarded) | In earlier experiments, an F-beta-style criterion (β = 2) raised melanoma sensitivity at the cost of sensitivity on NV, the majority class |
 | AKIEC specificity floor | 0.70 (0.85 for MEL) | Preventive margin: with only 75 validation samples the threshold position is very sensitive (one image moves sensitivity by 0.013) |
 | Augmentation levels | 4 graduated levels by ratio | Augmentation strength scales with class scarcity; the majority class (NV) is left unaugmented |
 | TTA transforms | Geometric only, no colour | Colour carries diagnostic information in dermoscopy; validation and test must apply exactly the same TTA for the calibrated thresholds to remain meaningful |
@@ -272,10 +273,20 @@ Balanced accuracy reported for ISIC 2018 Task 3. Challenge submissions were eval
 | **This work** · ResNet50+DenseNet121+EfficientNet-B3 | **0.846 ± 0.009** | No | Custom split | TTA ×10, 3 seeds; BACC before threshold calibration (0.845 ± 0.010 after) |
 | Zhuang et al. · CNN ensemble | 0.845 | No | Official test set | |
 
-> **How to read this table.** The official challenge report states that the highest balanced
-> accuracy achieved across the 141 Task 3 submissions was 0.885. The challenge permitted
-> external training data; the extra-data classification of the official-test-set entries follows
-> Shen et al. (2022). Note that the Kitada & Iyatomi figure is measured on the official *validation* set
+> **References.** Nozdryn-Plotnicki et al.:
+> [official ISIC 2018 Task 3 leaderboard](https://challenge.isic-archive.com/leaderboards/2018/?task=47);
+> challenge report: Codella et al. (2019), arXiv:1902.03368. Gessert et al. (2018),
+> arXiv:1808.01694. Mahbod et al. (2020), "Transfer learning using a multi-scale and
+> multi-network ensemble for skin lesion classification", *Computer Methods and Programs in
+> Biomedicine*, doi:10.1016/j.cmpb.2020.105475. Shen et al. (2022), *BME Frontiers*,
+> doi:10.34133/2022/9765307. Kitada and Iyatomi (2018), arXiv:1809.02568. Zhuang et al. (2018):
+> third entry of the same leaderboard; team report "Skin Lesion Analysis Towards Melanoma
+> Detection Using Deep Neural Network Ensemble" (MIA Group, Sun Yat-sen University).
+
+> **How to read this table.** The official challenge report (Codella et al., 2019) states that
+> the highest balanced accuracy achieved across the 141 Task 3 submissions was 0.885. The
+> challenge permitted external training data; the extra-data classification of the
+> official-test-set entries follows Shen et al. (2022). Note that the Kitada & Iyatomi figure is measured on the official *validation* set
 > rather than the test set, so it is not directly comparable to the other rows.
 > The split of this work is by image, and 39% of its HAM10000 test images share a lesion with
 > train or validation (see [The split is by image](#the-split-is-by-image)), so its figures are
