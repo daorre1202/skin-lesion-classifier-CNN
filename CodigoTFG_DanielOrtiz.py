@@ -326,23 +326,24 @@ CLINICAL_AUG_BOOST = {
 # Se probaron dos enfoques para calibrar el umbral de MEL:
 #
 # 1. F-beta (β=2) con specificity_floor=0.70:
-#    Encontraba umbrales muy agresivos (theta≈0.15) que mejoraban la
-#    sensibilidad de MEL pero destruían la de NV (-0.131). NV es el 67%
+#    En experimentos previos subía la sensibilidad de MEL a costa de
+#    bajar la de NV, la clase mayoritaria. NV es el 66%
 #    del dataset y clasificarlo mal tiene consecuencias clínicas reales
-#    (falso positivo = biopsia evitable mal descartada). El coste en BACC
-#    global llegaba a -0.048, 10 veces peor que la alternativa.
+#    (cada NV clasificado como maligno supone una derivación o biopsia
+#    evitable).
 #
 # 2. argmax-θ con specificity_floor=0.85:
 #    Busca el theta más alto que cumple sens≥0.85 y spec≥0.85 en val.
-#    Con buenos modelos se encuentra theta≈0.31-0.34. El daño colateral
-#    en NV y el BACC global es mínimo (delta≈-0.004).
 #
-# Conclusión: argmax-θ con floor=0.85 alcanza el objetivo clínico
-# (sens MEL≥0.85) sin sacrificar la clase mayoritaria. No hay justificación
-# para empeorar NV si el objetivo ya se cubre con la estrategia conservadora.
+# Conclusión: argmax-θ con floor=0.85 alcanza el objetivo clínico en
+# validación (sens MEL≥0.85) con un coste acotado en la clase mayoritaria.
+# En test, con las predicciones de la semilla 42 (results/seed_42/), los
+# umbrales calibrados suben la sensibilidad de MEL de 0.724 a 0.812, y la de
+# NV pasa de 0.939 a 0.916. No hay justificación para empeorar más NV si el
+# objetivo ya se cubre con la estrategia conservadora.
 #
-# AKIEC usa floor=0.70 porque tiene solo 75 muestras en validación —
-# exigir spec≥0.85 con tan pocas muestras deja sin candidatos válidos.
+# AKIEC usa floor=0.70 como margen preventivo: con solo 75 muestras en
+# validación, una sola imagen mueve la sensibilidad 0.013.
 CLINICAL_THRESHOLDS = {
     'MEL':   {'sensitivity_target': 0.85, 'specificity_floor': 0.85,
               'use_fbeta': False, 'beta': 1.0},
@@ -722,14 +723,14 @@ def build_weighted_sampler(dataset):
     """
     Crea un WeightedRandomSampler que asigna mayor probabilidad de muestreo
     a las clases poco frecuentes. Contrarresta el desbalanceo del dataset
-    (NV representa ~67% de las imágenes) sin modificar las etiquetas.
+    (NV representa ~66% de las imágenes) sin modificar las etiquetas.
 
     Returns:
         WeightedRandomSampler con pesos inversamente proporcionales al tamaño de cada clase.
     """
     # Da más probabilidad de aparecer en cada batch a las imágenes de
     # clases poco frecuentes, compensando el fuerte desbalanceo del dataset
-    # (NV tiene ~67% de los datos, VASC y DF menos del 2%).
+    # (NV tiene ~66% de los datos, VASC y DF menos del 2%).
     counts  = Counter(cls for _, cls in dataset.samples)
     weights = {cls: 1.0 / n for cls, n in counts.items()}
     sw      = torch.tensor([weights[cls] for _, cls in dataset.samples], dtype=torch.float)
@@ -1009,8 +1010,7 @@ def calibrate_threshold(val_probs, val_labels, cls_idx, cls_name,
     Fallback en dos niveles para mayor robustez:
       1. Si no hay candidatos con spec >= specificity_floor, relaja el floor
          a 0.50 y busca de nuevo. Avisa en el log. Esto evita devolver 0.5
-         ciegamente en sesiones con modelos ligeramente más débiles. Con
-         buenos modelos este fallback nunca se activa.
+         ciegamente en sesiones con modelos ligeramente más débiles.
       2. Si tampoco hay candidatos, devuelve 0.5 (argmax estándar).
     """
     def _search(floor):
