@@ -33,7 +33,7 @@
 
 - Ortiz Requena, D. (2026). *Clasificación automática de lesiones cutáneas mediante redes
   neuronales convolucionales*. Undergraduate thesis (TFG), Ingeniería de la Salud, Universidad
-  de Málaga. Defended on 24 September 2026, grade 10/10. RIUMA link pending; the deposited
+  de Málaga. Defended on 24 September 2026, grade 10/10. Available in [RIUMA](https://hdl.handle.net/10630/49009); the deposited
   version has an erratum, listed in [`ERRATA.md`](ERRATA.md) (Spanish), and a corrected PDF is
   attached to release `v1.1.2`. Code and results: tag `1.0`, preserved unchanged.
 - Ortiz Requena, D. and Domínguez Merino, E. (2027). *Dataset-Scale Validation of Grad-CAM
@@ -839,7 +839,8 @@ If you use this code or find it useful, please cite:
   type        = {Undergraduate thesis (TFG), Ingeniería de la Salud},
   institution = {Universidad de Málaga},
   year        = {2026},
-  note        = {Defended 24 September 2026, grade 10/10. RIUMA institutional repository (link pending);
+  url         = {https://hdl.handle.net/10630/49009},
+  note        = {Defended 24 September 2026, grade 10/10. RIUMA institutional repository;
                  see ERRATA.md for corrections made after deposit.}
 }
 

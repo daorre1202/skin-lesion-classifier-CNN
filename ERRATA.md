@@ -3,6 +3,7 @@
 Trabajo Fin de Grado: «Clasificación automática de lesiones cutáneas mediante redes neuronales convolucionales»  
 Daniel Ortiz Requena. Grado en Ingeniería de la Salud, Universidad de Málaga  
 Septiembre de 2026  
+Versión depositada en RIUMA: https://hdl.handle.net/10630/49009
 
 Después de depositar la memoria encontré varios errores. En este documento recojo qué se ha corregido y dónde, ordenado por capítulos y secciones.
 
