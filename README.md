@@ -503,7 +503,8 @@ conda env create -f environment.yml && conda activate skin-classifier
 # Run all tests
 make test
 
-# Train locally (seed 42). For Colab/Kaggle use notebooks/02_training_pipeline.ipynb
+# Train locally (seed 42). For Colab/Kaggle use notebooks/02_training_pipeline.ipynb,
+# which runs CodigoTFG_DanielOrtiz.py with the settings at the top of the script
 make train
 
 # Visualise ensemble output on a trained checkpoint
@@ -559,7 +560,7 @@ paths:
   outputs:    "./outputs"
 ```
 
-> **Important:** `configs/config.yaml` is used exclusively by `scripts/train.py` for local execution. The standalone script `CodigoTFG_DanielOrtiz.py` (used on Colab and Kaggle) is configured through the variables at the top of `notebooks/02_training_pipeline.ipynb`. Editing `config.yaml` has no effect on cloud runs.
+> **Important:** `configs/config.yaml` is used exclusively by `scripts/train.py` for local execution. The standalone script `CodigoTFG_DanielOrtiz.py` (used on Colab and Kaggle) is configured through the variables at the top of the script itself (`RNG_SEED`, `COLAB_DRIVE_FOLDER`, `KAGGLE_DATASET_SLUG`, `LOAD_TTA_FROM_DIR`, `RESUME_FROM_CHECKPOINTS`, `RESUME_DIR` and `FORCE_RETRAIN`). Step 3 of [Google Colab](#google-colab) explains how to change them. Editing `config.yaml` has no effect on cloud runs.
 
 The monolithic script `CodigoTFG_DanielOrtiz.py` expects the dataset at `~/ISIC2018_Task3/` by default. If you place the dataset there with the same folder structure shown in [Download the dataset](#2-download-the-dataset), no path changes are needed.
 
@@ -659,13 +660,15 @@ MyDrive/
 
 **2.** Open `notebooks/02_training_pipeline.ipynb` in Colab. The pipeline mounts Drive automatically and reads from the path above.
 
-**3.** Key variables at the top of the notebook:
+**3.** Key variables, set at the top of `CodigoTFG_DanielOrtiz.py`:
 ```python
 COLAB_DRIVE_FOLDER = 'ISIC2018_Task3'   # your Drive folder name
 RNG_SEED           = 42                  # change for robustness experiments
 RESUME_FROM_CHECKPOINTS = False          # True to resume from a previous run
 LOAD_TTA_FROM_DIR       = False          # full path of a previous output folder to recalibrate thresholds only
 ```
+
+The script does not read the copies of these variables in the notebook. To change them, fork this repository, edit them in the fork's `CodigoTFG_DanielOrtiz.py` and replace the repository URL in the `git clone` command of the notebook's pipeline cell with the fork's URL. That cell clones the repository only when `/content/skin-lesion-classifier-CNN` does not exist. Otherwise it runs `git pull` on that copy, which keeps the URL it was cloned from, so delete that folder first if the cell already ran in the current runtime. The cell then copies the script over `/content/CodigoTFG_DanielOrtiz.py`, so edits made to that file are overwritten.
 
 **4.** Run all cells. Outputs (PDF, JSON, checkpoints, ZIP) are saved automatically to `MyDrive/ISIC2018_Task3/OUTPUTS/<timestamp>/`.
 
@@ -676,12 +679,9 @@ LOAD_TTA_FROM_DIR       = False          # full path of a previous output folder
 **1.** Add the dataset to your notebook. Two options:
 
 - **Use the existing dataset** (recommended): click `+ Add data` in your Kaggle notebook and search for `danielortizrequena/isic2018-task3`. No download or upload needed. The pipeline reads it directly from `/kaggle/input/` with no configuration changes.
-- **Upload your own copy**: upload the dataset to your Kaggle account and set `KAGGLE_DATASET_SLUG = 'your-username/your-dataset-name'` in the notebook.
+- **Upload your own copy**: upload the dataset to your Kaggle account and add it to the notebook with `+ Add data`. The pipeline finds it by searching `/kaggle/input/` for `ISIC2018_Task3_Training_GroundTruth.csv`, so keep `ISIC2018/` and `Groundtruth/` side by side, as in step 1 of Google Colab.
 
-**2.** Open `notebooks/02_training_pipeline.ipynb` in Kaggle. The default slug already points to the existing dataset, so no changes are needed if you used option A above:
-```python
-KAGGLE_DATASET_SLUG = 'danielortizrequena/isic2018-task3'  # default, change only if using your own copy
-```
+**2.** Open `notebooks/02_training_pipeline.ipynb` in Kaggle.
 
 **3.** The pipeline auto-detects Kaggle via environment variables and reads images from `/kaggle/input/`. Outputs are saved to `/kaggle/working/OUTPUTS/`.
 
