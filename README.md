@@ -152,7 +152,7 @@ Each architectural choice was made deliberately and is documented here for repro
 - **Attention validation**: Grad-CAM energy inside expert lesion masks over 1991 test images, for three backbones, the ensemble and three training seeds, with effect sizes and a lesion-size control
 - **Clinical threshold calibration**: two-level fallback (strict floor → relaxed floor → argmax)
 - **Checkpoint management**: `RESUME_FROM_CHECKPOINTS`, `FORCE_RETRAIN`, `LOAD_TTA_FROM_DIR` modes
-- **Unit tests**: 52 tests covering split determinism, loss behaviour, clinical threshold logic, early stopping, augmentation correctness, weighted ensemble inference and the import of the training script, runnable locally with `make test`
+- **Unit tests**: 53 tests covering split determinism, loss behaviour, clinical threshold logic, early stopping, augmentation correctness, weighted ensemble inference and the import and command-line options of the training script, runnable locally with `make test`
 - **Reproducibility**: deterministic split for a given seed and fixed Python, NumPy and PyTorch seeds via `RNG_SEED`; albumentations is not seeded by them (see [Reproducibility](#reproducibility)); the saved seed-42 arrays reproduce the calibration figures exactly
 - **Automatic PDF report**: every run generates a complete results report including training curves, confusion matrices, ROC and Precision-Recall curves, Grad-CAM visualisations, clinical threshold reliability analysis, and per-class sensitivity/specificity tables
 
@@ -600,14 +600,7 @@ python scripts/train.py \
 
 ### Recalibrate thresholds without retraining
 
-```bash
-python scripts/train.py \
-  --config configs/config.yaml \
-  --load-tta outputs/<timestamp> \
-  --seed 42
-```
-
-
+Threshold recalibration from saved TTA arrays, without retraining, is available in `CodigoTFG_DanielOrtiz.py`: set its `LOAD_TTA_FROM_DIR` variable to the path of a previous output folder.
 
 ### Visualise ensemble probability distributions
 
@@ -671,7 +664,7 @@ MyDrive/
 COLAB_DRIVE_FOLDER = 'ISIC2018_Task3'   # your Drive folder name
 RNG_SEED           = 42                  # change for robustness experiments
 RESUME_FROM_CHECKPOINTS = False          # True to resume from a previous run
-LOAD_TTA_FROM_DIR       = False          # True to recalibrate thresholds only
+LOAD_TTA_FROM_DIR       = False          # full path of a previous output folder to recalibrate thresholds only
 ```
 
 **4.** Run all cells. Outputs (PDF, JSON, checkpoints, ZIP) are saved automatically to `MyDrive/ISIC2018_Task3/OUTPUTS/<timestamp>/`.
@@ -761,7 +754,7 @@ skin-lesion-classifier-CNN/
 │           ├── metrics.py        # Per-class sensitivity / specificity
 │           ├── gradcam.py        # Grad-CAM visualisation
 │           └── io.py             # Logging, file utilities
-├── tests/                        # 52 unit tests (pytest), also run in CI
+├── tests/                        # 53 unit tests (pytest), also run in CI
 │   ├── conftest.py
 │   ├── test_splits.py            # Split counts, ratios, determinism
 │   ├── test_transforms.py        # Augmentation levels and validation transform
@@ -770,7 +763,7 @@ skin-lesion-classifier-CNN/
 │   ├── test_calibration.py       # Threshold calibration and fallback
 │   ├── test_early_stopping.py    # Mixed-score early stopping
 │   ├── test_ensemble.py          # Weighted ensemble inference
-│   └── test_train_script.py      # Import of the training script
+│   └── test_train_script.py      # Import and options of the training script
 ├── .github/workflows/ci.yml      # Runs the test suite on every push
 ├── scripts/
 │   ├── train.py                  # Main entry point

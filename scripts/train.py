@@ -14,10 +14,6 @@ Usage:
     python scripts/train.py --config configs/config.yaml \\
         --resume outputs/2026-05-20_13-15-53 \\
         --force-retrain efficientnet_b3 --seed 42
-
-    # Recalibrate thresholds only (no retraining)
-    python scripts/train.py --config configs/config.yaml \\
-        --load-tta outputs/2026-05-20_13-15-53 --seed 42
 """
 
 import argparse
@@ -76,8 +72,6 @@ def parse_args():
     parser.add_argument('--resume',        default=None,   help="Checkpoint directory to resume from")
     parser.add_argument('--force-retrain', nargs='+', default=[],
                         help="Model names to retrain even if checkpoint exists")
-    parser.add_argument('--load-tta',      default=None,
-                        help="Directory with saved TTA arrays (skip training)")
     parser.add_argument('--output-dir',    default=None,
                         help="Override output directory")
     return parser.parse_args()
@@ -111,9 +105,7 @@ def main():
 
     # ── Output directory ──────────────────────────────────────────────────
     ts = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    if args.load_tta:
-        out_dir = args.output_dir or os.path.join(cfg['paths']['outputs'], ts + "_thresh")
-    elif args.resume:
+    if args.resume:
         out_dir = args.output_dir or os.path.join(cfg['paths']['outputs'], ts + "_r")
     else:
         out_dir = args.output_dir or os.path.join(cfg['paths']['outputs'], ts)

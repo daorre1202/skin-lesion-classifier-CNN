@@ -13,6 +13,7 @@ Las correcciones son de redacción, de datos y referencias de trabajos de otros 
 
 - El script scripts/train.py no se podía importar desde la etiqueta 1.0. Importaba sus funciones y clases de los subpaquetes de src/skin_classifier, cuyos ficheros __init__.py están vacíos. Ahora las importa de los módulos en los que están definidas, como ya hacían los tests, y un test nuevo comprueba que el script se importa. Los resultados publicados salen de CodigoTFG_DanielOrtiz.py y no cambian, y las etiquetas publicadas conservan el código anterior.
 - En scripts/train.py, el ensemble sin TTA evaluaba los tres modelos con las imágenes al tamaño del primero (224 píxeles con configs/config.yaml), aunque EfficientNet-B3 está configurado a 300. Ahora cada modelo recibe las imágenes a su propio tamaño, como ya hacía el ensemble con TTA, y se comprueba que las etiquetas coinciden entre modelos. Los resultados publicados no cambian, porque salen de CodigoTFG_DanielOrtiz.py, que ya usaba el tamaño de cada modelo.
+- La opción --load-tta de scripts/train.py decía recalibrar los umbrales a partir de los arrays de TTA guardados, sin reentrenar, pero el código no leía esos arrays: solo cambiaba el nombre de la carpeta de salida. Se quita la opción, y el README remite ahora a CodigoTFG_DanielOrtiz.py, donde esa recalibración se activa con la variable LOAD_TTA_FROM_DIR. Los resultados publicados no cambian.
 
 ## Agradecimientos
 
