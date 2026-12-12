@@ -340,8 +340,9 @@ def _run_pipeline(args, cfg, seed, device, out_dir, ts):
     log("\n===== WEIGHTED ENSEMBLE (test) =====")
     ens_probs, ens_labels = compute_ensemble_probs(
         trained_models, val_baccs,
-        DataLoader(test_datasets[model_names[0]], batch_size=32,
-                   shuffle=False, num_workers=num_workers),
+        {name: DataLoader(test_datasets[name], batch_size=32,
+                          shuffle=False, num_workers=num_workers)
+         for name in trained_models},
         device
     )
     ens_bacc = balanced_accuracy_score(ens_labels, ens_probs.argmax(axis=1))

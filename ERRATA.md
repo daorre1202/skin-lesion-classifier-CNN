@@ -11,6 +11,7 @@ Las correcciones son de redacción, de datos y referencias de trabajos de otros 
 ## Código del repositorio
 
 - El script scripts/train.py no se podía importar desde la etiqueta 1.0. Importaba sus funciones y clases de los subpaquetes de src/skin_classifier, cuyos ficheros __init__.py están vacíos. Ahora las importa de los módulos en los que están definidas, como ya hacían los tests, y un test nuevo comprueba que el script se importa. Los resultados publicados salen de CodigoTFG_DanielOrtiz.py y no cambian, y las etiquetas publicadas conservan el código anterior.
+- En scripts/train.py, el ensemble sin TTA evaluaba los tres modelos con las imágenes al tamaño del primero (224 píxeles con configs/config.yaml), aunque EfficientNet-B3 está configurado a 300. Ahora cada modelo recibe las imágenes a su propio tamaño, como ya hacía el ensemble con TTA, y se comprueba que las etiquetas coinciden entre modelos. Los resultados publicados no cambian, porque salen de CodigoTFG_DanielOrtiz.py, que ya usaba el tamaño de cada modelo.
 
 ## Agradecimientos
 
