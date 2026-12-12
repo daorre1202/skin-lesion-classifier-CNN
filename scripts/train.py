@@ -42,19 +42,23 @@ from sklearn.metrics import balanced_accuracy_score
 # Add src to path (allows running from the project root without installing)
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
-from skin_classifier.data       import (SkinDataset, merge_groundtruth_csvs,
-                                         split_dataset, load_split_from_file,
-                                         build_transforms)
-from skin_classifier.models     import (build_model, FocalLoss,
-                                         compute_ensemble_probs)
-from skin_classifier.training   import (train_one_epoch, evaluate,
-                                         EarlyStopping, CheckpointMeta,
-                                         build_weighted_sampler)
-from skin_classifier.inference  import (predict_with_tta, calibrate_threshold,
-                                         apply_clinical_thresholds)
-from skin_classifier.utils      import (log, Tee, index_images,
-                                         prepare_directories,
-                                         compute_per_class_metrics)
+from skin_classifier.data.dataset            import SkinDataset
+from skin_classifier.data.splits             import (merge_groundtruth_csvs,
+                                                     split_dataset,
+                                                     load_split_from_file)
+from skin_classifier.data.transforms         import build_transforms
+from skin_classifier.models.backbone         import build_model
+from skin_classifier.models.losses           import FocalLoss
+from skin_classifier.models.ensemble         import compute_ensemble_probs
+from skin_classifier.training.trainer        import train_one_epoch, evaluate
+from skin_classifier.training.early_stopping import EarlyStopping, CheckpointMeta
+from skin_classifier.training.sampler        import build_weighted_sampler
+from skin_classifier.inference.tta           import predict_with_tta
+from skin_classifier.inference.calibration   import (calibrate_threshold,
+                                                     apply_clinical_thresholds)
+from skin_classifier.utils.io                import (log, Tee, index_images,
+                                                     prepare_directories)
+from skin_classifier.utils.metrics           import compute_per_class_metrics
 
 CLASSES = ['MEL', 'NV', 'BCC', 'AKIEC', 'BKL', 'DF', 'VASC']
 
