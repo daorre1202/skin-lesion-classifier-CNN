@@ -33,7 +33,7 @@
 
 - Ortiz Requena, D. (2026). *Clasificación automática de lesiones cutáneas mediante redes
   neuronales convolucionales*. Undergraduate thesis (TFG), Ingeniería de la Salud, Universidad
-  de Málaga. Defended on 24 September 2026, grade 10/10. RIUMA link pending; the deposited
+  de Málaga. Defended on 24 September 2026, grade 10/10. Available in [RIUMA](https://hdl.handle.net/10630/49009); the deposited
   version has an erratum, listed in [`ERRATA.md`](ERRATA.md) (Spanish), and a corrected PDF is
   attached to release `v1.1.2`. Code and results: tag `1.0`, preserved unchanged.
 - Ortiz Requena, D. and Domínguez Merino, E. (2027). *Dataset-Scale Validation of Grad-CAM
@@ -152,7 +152,7 @@ Each architectural choice was made deliberately and is documented here for repro
 - **Attention validation**: Grad-CAM energy inside expert lesion masks over 1991 test images, for three backbones, the ensemble and three training seeds, with effect sizes and a lesion-size control
 - **Clinical threshold calibration**: two-level fallback (strict floor → relaxed floor → argmax)
 - **Checkpoint management**: `RESUME_FROM_CHECKPOINTS`, `FORCE_RETRAIN`, `LOAD_TTA_FROM_DIR` modes
-- **Unit tests**: 46 tests covering split determinism, loss behaviour, clinical threshold logic, early stopping and augmentation correctness, runnable locally with `make test`
+- **Unit tests**: 53 tests covering split determinism, loss behaviour, clinical threshold logic, early stopping, augmentation correctness, weighted ensemble inference and the import and command-line options of the training script, runnable locally with `make test`
 - **Reproducibility**: deterministic split for a given seed and fixed Python, NumPy and PyTorch seeds via `RNG_SEED`; albumentations is not seeded by them (see [Reproducibility](#reproducibility)); the saved seed-42 arrays reproduce the calibration figures exactly
 - **Automatic PDF report**: every run generates a complete results report including training curves, confusion matrices, ROC and Precision-Recall curves, Grad-CAM visualisations, clinical threshold reliability analysis, and per-class sensitivity/specificity tables
 
@@ -503,7 +503,8 @@ conda env create -f environment.yml && conda activate skin-classifier
 # Run all tests
 make test
 
-# Train locally (seed 42). For Colab/Kaggle use notebooks/02_training_pipeline.ipynb
+# Train locally (seed 42). For Colab/Kaggle use notebooks/02_training_pipeline.ipynb,
+# which runs CodigoTFG_DanielOrtiz.py with the settings at the top of the script
 make train
 
 # Visualise ensemble output on a trained checkpoint
@@ -559,7 +560,7 @@ paths:
   outputs:    "./outputs"
 ```
 
-> **Important:** `configs/config.yaml` is used exclusively by `scripts/train.py` for local execution. The standalone script `CodigoTFG_DanielOrtiz.py` (used on Colab and Kaggle) is configured through the variables at the top of `notebooks/02_training_pipeline.ipynb`. Editing `config.yaml` has no effect on cloud runs.
+> **Important:** `configs/config.yaml` is used exclusively by `scripts/train.py` for local execution. The standalone script `CodigoTFG_DanielOrtiz.py` (used on Colab and Kaggle) is configured through the variables at the top of the script itself (`RNG_SEED`, `COLAB_DRIVE_FOLDER`, `KAGGLE_DATASET_SLUG`, `LOAD_TTA_FROM_DIR`, `RESUME_FROM_CHECKPOINTS`, `RESUME_DIR` and `FORCE_RETRAIN`). Step 3 of [Google Colab](#google-colab) explains how to change them. Editing `config.yaml` has no effect on cloud runs.
 
 The monolithic script `CodigoTFG_DanielOrtiz.py` expects the dataset at `~/ISIC2018_Task3/` by default. If you place the dataset there with the same folder structure shown in [Download the dataset](#2-download-the-dataset), no path changes are needed.
 
@@ -600,14 +601,7 @@ python scripts/train.py \
 
 ### Recalibrate thresholds without retraining
 
-```bash
-python scripts/train.py \
-  --config configs/config.yaml \
-  --load-tta outputs/<timestamp> \
-  --seed 42
-```
-
-
+Threshold recalibration from saved TTA arrays, without retraining, is available in `CodigoTFG_DanielOrtiz.py`: set its `LOAD_TTA_FROM_DIR` variable to the path of a previous output folder.
 
 ### Visualise ensemble probability distributions
 
@@ -666,13 +660,15 @@ MyDrive/
 
 **2.** Open `notebooks/02_training_pipeline.ipynb` in Colab. The pipeline mounts Drive automatically and reads from the path above.
 
-**3.** Key variables at the top of the notebook:
+**3.** Key variables, set at the top of `CodigoTFG_DanielOrtiz.py`:
 ```python
 COLAB_DRIVE_FOLDER = 'ISIC2018_Task3'   # your Drive folder name
 RNG_SEED           = 42                  # change for robustness experiments
 RESUME_FROM_CHECKPOINTS = False          # True to resume from a previous run
-LOAD_TTA_FROM_DIR       = False          # True to recalibrate thresholds only
+LOAD_TTA_FROM_DIR       = False          # full path of a previous output folder to recalibrate thresholds only
 ```
+
+The script does not read the copies of these variables in the notebook. To change them, fork this repository, edit them in the fork's `CodigoTFG_DanielOrtiz.py` and replace the repository URL in the `git clone` command of the notebook's pipeline cell with the fork's URL. That cell clones the repository only when `/content/skin-lesion-classifier-CNN` does not exist. Otherwise it runs `git pull` on that copy, which keeps the URL it was cloned from, so delete that folder first if the cell already ran in the current runtime. The cell then copies the script over `/content/CodigoTFG_DanielOrtiz.py`, so edits made to that file are overwritten.
 
 **4.** Run all cells. Outputs (PDF, JSON, checkpoints, ZIP) are saved automatically to `MyDrive/ISIC2018_Task3/OUTPUTS/<timestamp>/`.
 
@@ -683,12 +679,9 @@ LOAD_TTA_FROM_DIR       = False          # True to recalibrate thresholds only
 **1.** Add the dataset to your notebook. Two options:
 
 - **Use the existing dataset** (recommended): click `+ Add data` in your Kaggle notebook and search for `danielortizrequena/isic2018-task3`. No download or upload needed. The pipeline reads it directly from `/kaggle/input/` with no configuration changes.
-- **Upload your own copy**: upload the dataset to your Kaggle account and set `KAGGLE_DATASET_SLUG = 'your-username/your-dataset-name'` in the notebook.
+- **Upload your own copy**: upload the dataset to your Kaggle account and add it to the notebook with `+ Add data`. The pipeline finds it by searching `/kaggle/input/` for `ISIC2018_Task3_Training_GroundTruth.csv`, so keep `ISIC2018/` and `Groundtruth/` side by side, as in step 1 of Google Colab.
 
-**2.** Open `notebooks/02_training_pipeline.ipynb` in Kaggle. The default slug already points to the existing dataset, so no changes are needed if you used option A above:
-```python
-KAGGLE_DATASET_SLUG = 'danielortizrequena/isic2018-task3'  # default, change only if using your own copy
-```
+**2.** Open `notebooks/02_training_pipeline.ipynb` in Kaggle.
 
 **3.** The pipeline auto-detects Kaggle via environment variables and reads images from `/kaggle/input/`. Outputs are saved to `/kaggle/working/OUTPUTS/`.
 
@@ -761,14 +754,16 @@ skin-lesion-classifier-CNN/
 │           ├── metrics.py        # Per-class sensitivity / specificity
 │           ├── gradcam.py        # Grad-CAM visualisation
 │           └── io.py             # Logging, file utilities
-├── tests/                        # 46 unit tests (pytest), also run in CI
+├── tests/                        # 53 unit tests (pytest), also run in CI
 │   ├── conftest.py
 │   ├── test_splits.py            # Split counts, ratios, determinism
 │   ├── test_transforms.py        # Augmentation levels and validation transform
 │   ├── test_losses.py            # Focal Loss behaviour
 │   ├── test_metrics.py           # Per-class sensitivity / specificity
 │   ├── test_calibration.py       # Threshold calibration and fallback
-│   └── test_early_stopping.py    # Mixed-score early stopping
+│   ├── test_early_stopping.py    # Mixed-score early stopping
+│   ├── test_ensemble.py          # Weighted ensemble inference
+│   └── test_train_script.py      # Import and options of the training script
 ├── .github/workflows/ci.yml      # Runs the test suite on every push
 ├── scripts/
 │   ├── train.py                  # Main entry point
@@ -822,7 +817,7 @@ skin-lesion-classifier-CNN/
 
 ## Development process
 
-The classification pipeline (tag `1.0`) was developed for the undergraduate thesis. The analyses added from `v1.1` onwards (the bootstrap, sweep, lesion-overlap and attention scripts, notebooks 03 to 05, the attention-supervision notebook and the figure scripts) were implemented with the assistance of Claude (Anthropic) from the author's specifications, and Claude was also used for documentation and language editing. The author designed every analysis, ran all experiments, reviewed all code and checked every reported figure against the result files.
+The classification pipeline (tag `1.0`) was developed for the undergraduate thesis. The analyses added from `v1.1` onwards (the bootstrap, sweep, lesion-overlap and attention scripts, notebooks 03 to 05, the attention-supervision notebook and the figure scripts) were implemented with the assistance of Claude (Anthropic) from the author's specifications, and Claude was also used for documentation and language editing. The author designed every analysis, ran all experiments, reviewed all code and checked every reported figure against the result files. The later fixes to scripts/train.py and the ensemble code, described in ERRATA.md, were also implemented with the assistance of Claude, each covered by new tests, and reviewed by the author.
 
 ---
 
@@ -837,7 +832,8 @@ If you use this code or find it useful, please cite:
   type        = {Undergraduate thesis (TFG), Ingeniería de la Salud},
   institution = {Universidad de Málaga},
   year        = {2026},
-  note        = {Defended 24 September 2026, grade 10/10. RIUMA institutional repository (link pending);
+  url         = {https://hdl.handle.net/10630/49009},
+  note        = {Defended 24 September 2026, grade 10/10. RIUMA institutional repository;
                  see ERRATA.md for corrections made after deposit.}
 }
 

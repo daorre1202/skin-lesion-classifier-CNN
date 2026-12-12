@@ -3,10 +3,18 @@
 Trabajo Fin de Grado: «Clasificación automática de lesiones cutáneas mediante redes neuronales convolucionales»  
 Daniel Ortiz Requena. Grado en Ingeniería de la Salud, Universidad de Málaga  
 Septiembre de 2026  
+Versión depositada en RIUMA: https://hdl.handle.net/10630/49009
 
 Después de depositar la memoria encontré varios errores. En este documento recojo qué se ha corregido y dónde, ordenado por capítulos y secciones.
 
-Las correcciones son de redacción, de datos y referencias de trabajos de otros autores, y de la descripción de algunos detalles del código. Los resultados del trabajo no cambian: las tablas de resultados, las figuras y las cifras obtenidas son las mismas que en la versión depositada. El código y los resultados publicados en el repositorio del proyecto (etiqueta v1.0) tampoco cambian.
+Las correcciones son de redacción, de datos y referencias de trabajos de otros autores, y de la descripción de algunos detalles del código. Los resultados del trabajo no cambian: las tablas de resultados, las figuras y las cifras obtenidas son las mismas que en la versión depositada. El código y los resultados publicados en el repositorio del proyecto (etiqueta 1.0) tampoco cambian.
+
+## Código del repositorio
+
+- El script scripts/train.py no se podía importar desde la etiqueta 1.0. Importaba sus funciones y clases de los subpaquetes de src/skin_classifier, cuyos ficheros __init__.py están vacíos. Ahora las importa de los módulos en los que están definidas, como ya hacían los tests, y un test nuevo comprueba que el script se importa. Los resultados publicados salen de CodigoTFG_DanielOrtiz.py y no cambian, y las etiquetas publicadas conservan el código anterior.
+- En scripts/train.py, el ensemble sin TTA evaluaba los tres modelos con las imágenes al tamaño del primero (224 píxeles con configs/config.yaml), aunque EfficientNet-B3 está configurado a 300. Ahora cada modelo recibe las imágenes a su propio tamaño, como ya hacía el ensemble con TTA, y se comprueba que las etiquetas coinciden entre modelos. Los resultados publicados no cambian, porque salen de CodigoTFG_DanielOrtiz.py, que ya usaba el tamaño de cada modelo.
+- La opción --load-tta de scripts/train.py decía recalibrar los umbrales a partir de los arrays de TTA guardados, sin reentrenar, pero el código no leía esos arrays: solo cambiaba el nombre de la carpeta de salida. Se quita la opción, y el README remite ahora a CodigoTFG_DanielOrtiz.py, donde esa recalibración se activa con la variable LOAD_TTA_FROM_DIR. Los resultados publicados no cambian.
+- Las variables de configuración de notebooks/02_training_pipeline.ipynb (la semilla, la ubicación de los datos y los modos de reanudación y de recalibración) no llegaban a CodigoTFG_DanielOrtiz.py: el notebook ejecuta el script con exec, y el script vuelve a asignar esas variables al principio del fichero. Además, el notebook llamaba a main() después del exec, aunque el script ya lo llama, así que el pipeline se lanzaba dos veces; se quita esa llamada del notebook. Los resultados publicados no cambian.
 
 ## Agradecimientos
 
@@ -80,7 +88,7 @@ Las correcciones son de redacción, de datos y referencias de trabajos de otros 
 
 ## Apéndices
 
-- Apéndice A. Se quita que el split serializado esté en el repositorio. Se corrigen el nombre environment.yml y la versión de seaborn (0.12). La Tabla A.2 recoge ahora las seis suites de tests que hay en el repositorio, que suman los mismos 46 tests.
+- Apéndice A. Se quita que el split serializado esté en el repositorio. Se corrigen el nombre environment.yml y la versión de seaborn (0.12). La Tabla A.2 recoge ahora las seis suites de tests que había en el repositorio en la etiqueta 1.0, que suman los mismos 46 tests.
 - Apéndice B. Se corrigen los nombres de los ficheros de resultados y se indica dónde están en el repositorio. La leyenda de la Tabla B.1 aparecía como «Tabla B0.1». En B.2, lo que se da por estable entre semillas es el punto de operación que produce la calibración, y las semillas en las que la calibración baja un poco la BACC global son la 7 y la 123; el texto solo mencionaba la 7. En B.3, AKIEC es la clase con más variabilidad entre las malignas; el texto decía que entre todas. En B.4 se aclara que la ganancia respecto al argmax solo está medida en la ejecución de referencia.
 
 ## Referencias

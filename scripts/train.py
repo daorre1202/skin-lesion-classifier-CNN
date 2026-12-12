@@ -14,10 +14,6 @@ Usage:
     python scripts/train.py --config configs/config.yaml \\
         --resume outputs/2026-05-20_13-15-53 \\
         --force-retrain efficientnet_b3 --seed 42
-
-    # Recalibrate thresholds only (no retraining)
-    python scripts/train.py --config configs/config.yaml \\
-        --load-tta outputs/2026-05-20_13-15-53 --seed 42
 """
 
 import argparse
@@ -42,19 +38,23 @@ from sklearn.metrics import balanced_accuracy_score
 # Add src to path (allows running from the project root without installing)
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
-from skin_classifier.data       import (SkinDataset, merge_groundtruth_csvs,
-                                         split_dataset, load_split_from_file,
-                                         build_transforms)
-from skin_classifier.models     import (build_model, FocalLoss,
-                                         compute_ensemble_probs)
-from skin_classifier.training   import (train_one_epoch, evaluate,
-                                         EarlyStopping, CheckpointMeta,
-                                         build_weighted_sampler)
-from skin_classifier.inference  import (predict_with_tta, calibrate_threshold,
-                                         apply_clinical_thresholds)
-from skin_classifier.utils      import (log, Tee, index_images,
-                                         prepare_directories,
-                                         compute_per_class_metrics)
+from skin_classifier.data.dataset            import SkinDataset
+from skin_classifier.data.splits             import (merge_groundtruth_csvs,
+                                                     split_dataset,
+                                                     load_split_from_file)
+from skin_classifier.data.transforms         import build_transforms
+from skin_classifier.models.backbone         import build_model
+from skin_classifier.models.losses           import FocalLoss
+from skin_classifier.models.ensemble         import compute_ensemble_probs
+from skin_classifier.training.trainer        import train_one_epoch, evaluate
+from skin_classifier.training.early_stopping import EarlyStopping, CheckpointMeta
+from skin_classifier.training.sampler        import build_weighted_sampler
+from skin_classifier.inference.tta           import predict_with_tta
+from skin_classifier.inference.calibration   import (calibrate_threshold,
+                                                     apply_clinical_thresholds)
+from skin_classifier.utils.io                import (log, Tee, index_images,
+                                                     prepare_directories)
+from skin_classifier.utils.metrics           import compute_per_class_metrics
 
 CLASSES = ['MEL', 'NV', 'BCC', 'AKIEC', 'BKL', 'DF', 'VASC']
 
@@ -72,8 +72,6 @@ def parse_args():
     parser.add_argument('--resume',        default=None,   help="Checkpoint directory to resume from")
     parser.add_argument('--force-retrain', nargs='+', default=[],
                         help="Model names to retrain even if checkpoint exists")
-    parser.add_argument('--load-tta',      default=None,
-                        help="Directory with saved TTA arrays (skip training)")
     parser.add_argument('--output-dir',    default=None,
                         help="Override output directory")
     return parser.parse_args()
@@ -107,9 +105,7 @@ def main():
 
     # ── Output directory ──────────────────────────────────────────────────
     ts = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    if args.load_tta:
-        out_dir = args.output_dir or os.path.join(cfg['paths']['outputs'], ts + "_thresh")
-    elif args.resume:
+    if args.resume:
         out_dir = args.output_dir or os.path.join(cfg['paths']['outputs'], ts + "_r")
     else:
         out_dir = args.output_dir or os.path.join(cfg['paths']['outputs'], ts)
@@ -336,8 +332,9 @@ def _run_pipeline(args, cfg, seed, device, out_dir, ts):
     log("\n===== WEIGHTED ENSEMBLE (test) =====")
     ens_probs, ens_labels = compute_ensemble_probs(
         trained_models, val_baccs,
-        DataLoader(test_datasets[model_names[0]], batch_size=32,
-                   shuffle=False, num_workers=num_workers),
+        {name: DataLoader(test_datasets[name], batch_size=32,
+                          shuffle=False, num_workers=num_workers)
+         for name in trained_models},
         device
     )
     ens_bacc = balanced_accuracy_score(ens_labels, ens_probs.argmax(axis=1))
