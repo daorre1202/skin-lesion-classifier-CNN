@@ -2,7 +2,9 @@
 
 The split is by image, and HAM10000 holds several images of some lesions. The per-image flags
 come from the repository skin-lesion-foundation-models (results/lesion_overlap/flags.csv),
-which uses the same split, so they apply row by row to the arrays of this repository.
+which uses the same split, so they apply row by row to the arrays of this repository. Before
+computing, the script checks that every image of the attention audit records (1991 of the 2348
+test images) is in the flagged test set and that its class matches the label at the same position.
 
     python scripts/lesion_overlap_check.py
 
@@ -53,6 +55,7 @@ def main():
     ap.add_argument("--labels", default=SEED42 / "tta_labels.csv")
     ap.add_argument("--thresholds", default=SEED42 / "calibrated_thresholds.json")
     ap.add_argument("--flags", default=ROOT / "results" / "lesion_overlap" / "flags.csv")
+    ap.add_argument("--records", default=ROOT / "results" / "attention" / "gradcam_segmentation_overlap.json")
     ap.add_argument("--out", default=SEED42 / "lesion_overlap_summary.json")
     ap.add_argument("--n-boot", type=int, default=10000)
     a = ap.parse_args()
@@ -62,6 +65,10 @@ def main():
     t = pd.read_csv(a.flags)
     t = t[t["split"] == "test"].sort_values("position")
     assert len(t) == len(y) == len(probs)
+    assert (t["position"].to_numpy() == np.arange(len(t))).all()
+    rec = pd.DataFrame(json.loads(Path(a.records).read_text())["records"])
+    seen = rec.merge(t[["image_id", "position"]], left_on="id", right_on="image_id")
+    assert len(seen) == len(rec) and (np.array(CLASSES)[y[seen["position"]]] == seen["true"]).all()
     known, over = t["has_lesion_id"].to_numpy() == 1, t["overlap"].to_numpy() == 1
     groups = {"all": np.ones(len(y), bool), "no_lesion_mate": known & ~over,
               "lesion_mate": over, "no_lesion_id": ~known}
