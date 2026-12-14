@@ -1348,11 +1348,10 @@ def main():
                                 batch_size=BATCH_SIZE[_best_model_l],
                                 shuffle=False, num_workers=NUM_WORKERS,
                                 pin_memory=False)
-                            _, _, _te_preds_l, _te_labels_l = evaluate(
+                            _, _, _, _final_cm_l, _te_probs_l, _te_labels_l = evaluate(
                                 _bm_eval, _eval_loader_l, nn.CrossEntropyLoss(),
                                 classes_used)
-                            _final_cm_l   = confusion_matrix(
-                                _te_labels_l, _te_preds_l, labels=np.arange(len(classes_used)))
+                            _te_preds_l   = _te_probs_l.argmax(1)
                             _metrics_df_l = compute_per_class_metrics(
                                 _te_preds_l, _te_labels_l, classes_used)
                             log(f"✓ CM y métricas de {_best_model_l} disponibles")
