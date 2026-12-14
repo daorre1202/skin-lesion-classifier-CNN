@@ -1,8 +1,8 @@
-from __future__ import annotations
-
 """
 Stratified dataset splitting and ground-truth CSV loading.
 """
+
+from __future__ import annotations
 
 import os
 import json

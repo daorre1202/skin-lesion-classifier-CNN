@@ -9,13 +9,24 @@ Verifies:
 
 import numpy as np
 import pytest
+import torch
+from torch.utils.data import DataLoader, TensorDataset
 
+from skin_classifier.training.trainer import evaluate
 from skin_classifier.utils.metrics import compute_per_class_metrics
 
 CLASSES = ['MEL', 'NV', 'BCC', 'AKIEC', 'BKL', 'DF', 'VASC']
 
 
 class TestComputePerClassMetrics:
+
+    def test_absent_class_keeps_its_row(self):
+        """A class absent from labels and predictions gives a row of zeros, not an error."""
+        labels = preds = np.array([0, 1, 1])
+        df = compute_per_class_metrics(preds, labels, CLASSES)
+
+        assert list(df['Class']) == CLASSES
+        assert df.loc[2, ['TP', 'FP', 'FN']].sum() == 0
 
     def test_perfect_classifier(self):
         """A perfect classifier gives sensitivity=1 and specificity=1."""
@@ -77,3 +88,15 @@ class TestComputePerClassMetrics:
         for _, row in df.iterrows():
             total = int(row['TP']) + int(row['FP']) + int(row['FN']) + int(row['TN'])
             assert total == n
+
+
+def test_evaluate_confusion_matrix_keeps_absent_classes():
+    """A class absent from labels and predictions still has its row and column."""
+    n_classes = 7
+    model = torch.nn.Linear(n_classes, n_classes, bias=False)
+    with torch.no_grad():
+        model.weight.copy_(torch.eye(n_classes))
+    x = torch.eye(n_classes)[:3]
+    loader = DataLoader(TensorDataset(x, torch.arange(3)), batch_size=3)
+    cm = evaluate(model, loader, torch.nn.CrossEntropyLoss(), torch.device("cpu"))[3]
+    assert cm.shape == (n_classes, n_classes)

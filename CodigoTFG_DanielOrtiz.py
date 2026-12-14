@@ -337,10 +337,6 @@ CLINICAL_AUG_BOOST = {
 #
 # Conclusión: argmax-θ con floor=0.85 alcanza el objetivo clínico en
 # validación (sens MEL≥0.85) con un coste acotado en la clase mayoritaria.
-# En test, con las predicciones de la semilla 42 (results/seed_42/), los
-# umbrales calibrados suben la sensibilidad de MEL de 0.724 a 0.812, y la de
-# NV pasa de 0.939 a 0.916. No hay justificación para empeorar más NV si el
-# objetivo ya se cubre con la estrategia conservadora.
 #
 # AKIEC usa floor=0.70 como margen preventivo: con solo 75 muestras en
 # validación, una sola imagen mueve la sensibilidad 0.013.
@@ -868,7 +864,7 @@ def evaluate(model, loader, criterion, classes_used):
     pra = np.vstack(pra)
     return (run_loss / total, cor / total,
             balanced_accuracy_score(la, pa),
-            confusion_matrix(la, pa), pra, la)
+            confusion_matrix(la, pa, labels=np.arange(pra.shape[1])), pra, la)
 
 
 # =============================================================================
@@ -1087,7 +1083,7 @@ def compute_per_class_metrics(preds, labels, classes_used):
     Returns:
         DataFrame con una fila por clase y columnas clínicas estándar.
     """
-    cm = confusion_matrix(labels, preds)
+    cm = confusion_matrix(labels, preds, labels=np.arange(len(classes_used)))
     TP = np.diag(cm); FP = cm.sum(0) - TP; FN = cm.sum(1) - TP
     TN = cm.sum() - (TP + FP + FN)
     return pd.DataFrame({
@@ -1355,7 +1351,8 @@ def main():
                             _, _, _te_preds_l, _te_labels_l = evaluate(
                                 _bm_eval, _eval_loader_l, nn.CrossEntropyLoss(),
                                 classes_used)
-                            _final_cm_l   = confusion_matrix(_te_labels_l, _te_preds_l)
+                            _final_cm_l   = confusion_matrix(
+                                _te_labels_l, _te_preds_l, labels=np.arange(len(classes_used)))
                             _metrics_df_l = compute_per_class_metrics(
                                 _te_preds_l, _te_labels_l, classes_used)
                             log(f"✓ CM y métricas de {_best_model_l} disponibles")
@@ -2338,9 +2335,9 @@ def generate_results_pdf(
                 f"{best_model_name} argmax (Referencia base)"
             ))
         cms_to_plot += [
-            (confusion_matrix(tta_labels, tta_argmax_preds),
+            (confusion_matrix(tta_labels, tta_argmax_preds, labels=np.arange(len(classes_used))),
              f"TTA Ensemble argmax  (BACC={tta_bacc:.4f})"),
-            (confusion_matrix(tta_labels, tta_thresh_preds),
+            (confusion_matrix(tta_labels, tta_thresh_preds, labels=np.arange(len(classes_used))),
              "TTA Ensemble + Umbrales clínicos\n"
              + "  ".join(f"θ_{c}={calibrated_thresholds[c]:.3f}"
                          for c in THRESHOLD_PRIORITY if c in calibrated_thresholds)

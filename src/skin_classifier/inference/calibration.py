@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """
 Clinical threshold calibration for malignant skin lesion classes.
 
@@ -25,6 +23,8 @@ Design rationale:
 
     Strategy 2 is used in this implementation.
 """
+
+from __future__ import annotations
 
 import numpy as np
 from sklearn.metrics import balanced_accuracy_score
@@ -137,7 +137,7 @@ def apply_clinical_thresholds(
         labels:         (N,) true class indices
         thresholds:     {class_name: threshold_value}
         classes_used:   ordered list of class names
-        priority_order: list of class names from lowest to highest priority
+        priority_order: list of class names from highest to lowest priority
 
     Returns:
         (predictions, balanced_accuracy)

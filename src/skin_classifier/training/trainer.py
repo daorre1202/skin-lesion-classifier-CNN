@@ -1,8 +1,8 @@
-from __future__ import annotations
-
 """
 Training and evaluation loops.
 """
+
+from __future__ import annotations
 
 import numpy as np
 import torch
@@ -89,5 +89,6 @@ def evaluate(
     avg_loss  = total_loss / total
     accuracy  = correct / total
     bacc      = balanced_accuracy_score(all_labels, all_preds)
-    cm        = confusion_matrix(all_labels, all_preds)
+    cm        = confusion_matrix(all_labels, all_preds,
+                                 labels=np.arange(all_probs_arr.shape[1]))
     return avg_loss, accuracy, bacc, cm, all_probs_arr, all_labels

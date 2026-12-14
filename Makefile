@@ -5,7 +5,7 @@ help:
 	@echo "  Skin Lesion Classifier"
 	@echo "  ─────────────────────────────────────────────"
 	@echo "  make install              Install all dependencies"
-	@echo "  make test                 Run all 53 unit tests"
+	@echo "  make test                 Run all 80 unit tests"
 	@echo "  make clean                Remove cache and temp files"
 	@echo ""
 	@echo "  make train                Train from scratch (seed 42)"

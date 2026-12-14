@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """
 Test-Time Augmentation (TTA).
 
@@ -13,6 +11,8 @@ changes — because the clinical threshold calibrator was fitted on
 unmodified colour distributions. Altering colours at inference would
 shift the probability outputs and invalidate the calibrated thresholds.
 """
+
+from __future__ import annotations
 
 import numpy as np
 import torch

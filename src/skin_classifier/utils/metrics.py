@@ -23,7 +23,7 @@ def compute_per_class_metrics(
     Returns:
         DataFrame with one row per class
     """
-    cm = confusion_matrix(labels, preds)
+    cm = confusion_matrix(labels, preds, labels=np.arange(len(classes_used)))
     TP = np.diag(cm)
     FP = cm.sum(axis=0) - TP
     FN = cm.sum(axis=1) - TP

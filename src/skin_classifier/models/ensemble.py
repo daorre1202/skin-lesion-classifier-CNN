@@ -1,12 +1,12 @@
-from __future__ import annotations
-
 """
 Weighted ensemble inference over multiple CNN models.
 
 Each model's contribution is proportional to its validation BACC.
-Validation BACC (not test BACC) is used for weighting to ensure the
-test set remains completely unseen during all design decisions.
+Validation BACC (not test BACC) is used for weighting, so the test set
+takes no part in the ensemble weights.
 """
+
+from __future__ import annotations
 
 import numpy as np
 import torch
