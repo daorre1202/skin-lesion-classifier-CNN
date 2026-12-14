@@ -1,10 +1,11 @@
 # =============================================================================
-# Skin Lesion Classifier — Configuration
-# All hyperparameters and paths in one place.
+# Skin Lesion Classifier: configuration
+# Hyperparameters and paths used by scripts/train.py. The keys marked
+# "reference only" document a value that the script does not read from this file.
 # =============================================================================
 
 # ---------------------------------------------------------------------------
-# Paths — override for your environment
+# Paths: override for your environment
 # ---------------------------------------------------------------------------
 paths:
   source_dir:  "/content/drive/MyDrive/ISIC2018_Task3/ISIC2018"
@@ -16,10 +17,10 @@ paths:
 # Dataset
 # ---------------------------------------------------------------------------
 dataset:
-  classes:      [MEL, NV, BCC, AKIEC, BKL, DF, VASC]
+  classes:      [MEL, NV, BCC, AKIEC, BKL, DF, VASC]   # reference only: CLASSES in scripts/train.py
   train_ratio:  0.6
   val_ratio:    0.2
-  test_ratio:   0.2
+  test_ratio:   0.2          # reference only: the test set is the rest after train and val
   use_percent:  1.0
   min_samples:  10          # minimum images per class to include it
 
@@ -27,7 +28,8 @@ dataset:
 # Augmentation
 # ---------------------------------------------------------------------------
 augmentation:
-  # Ratio thresholds that determine augmentation level per class:
+  # Ratio thresholds that determine augmentation level per class. Reference only:
+  # they are fixed in src/skin_classifier/data/dataset.py (AUG_THR_*).
   #   ratio < light   → level 0 (no augmentation)
   #   light ≤ ratio < medium → level 1 (flips + light rotation)
   #   medium ≤ ratio < heavy → level 2 (+ affine)
@@ -81,7 +83,7 @@ loss:
 # Training
 # ---------------------------------------------------------------------------
 training:
-  seed:       42
+  seed:       42             # reference only: set it with --seed (default 42)
   max_epochs: 35
   num_workers: 0            # 0 for Colab, 2 for Kaggle/local
 
