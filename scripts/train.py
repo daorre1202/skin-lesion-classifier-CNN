@@ -96,7 +96,8 @@ def set_seed(seed: int) -> None:
 
 def main():
     args   = parse_args()
-    cfg    = yaml.safe_load(open(args.config))
+    with open(args.config) as fh:
+        cfg = yaml.safe_load(fh)
     seed   = args.seed
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
