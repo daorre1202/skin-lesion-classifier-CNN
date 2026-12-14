@@ -22,8 +22,8 @@
 ## At a glance
 
 - **Task.** Seven-class classification of dermoscopic images (ISIC 2018 Task 3) with a validation-weighted ensemble of ResNet-50, DenseNet-121 and EfficientNet-B3, test-time augmentation and per-class clinical decision thresholds.
+- **Attention.** Over 1991 test images, the Grad-CAM energy that falls inside expert lesion masks is higher for malignant classes (0.632) than for benign ones (0.476), and missed melanomas show less lesion-focused attention than detected ones, in three backbones, the ensemble and three training seeds. Both findings also hold on the 1212 test images without a shared lesion, for the reference map and the maps of the three backbones.
 - **Classification.** Balanced accuracy of 0.8546 on the seed-42 reference run; the clinical thresholds raise the balanced accuracy of the malignant classes from 0.7748 to 0.8015. Across three seeds, the ensemble with test-time augmentation reaches 0.846 ± 0.009 before calibration.
-- **Attention.** Over 1991 test images, the Grad-CAM energy that falls inside expert lesion masks is higher for malignant classes (0.632) than for benign ones (0.476), and missed melanomas show less lesion-focused attention than detected ones, in three backbones, the ensemble and three training seeds.
 - **Caveat.** The split is by image, and 39% of the HAM10000 test images share a lesion with a training or validation image. Results on the 1212 test images without a shared lesion are reported alongside ([The split is by image](#the-split-is-by-image)).
 - **Context.** Undergraduate thesis (10/10) and two conference papers; each one cites the tag that holds its code and results ([Publications](#publications)).
 
@@ -152,7 +152,7 @@ Each architectural choice was made deliberately and is documented here for repro
 - **Attention validation**: Grad-CAM energy inside expert lesion masks over 1991 test images, for three backbones, the ensemble and three training seeds, with effect sizes and a lesion-size control
 - **Clinical threshold calibration**: two-level fallback (strict floor → relaxed floor → argmax)
 - **Checkpoint management**: `RESUME_FROM_CHECKPOINTS`, `FORCE_RETRAIN`, `LOAD_TTA_FROM_DIR` modes
-- **Unit tests**: 80 tests covering split determinism, loss behaviour, clinical threshold logic, early stopping, augmentation correctness, weighted ensemble inference, the import and command-line options of the training script, the calibration and metric functions of the standalone script, and the agreement of the first-screen classification figures, the key results and the per-class, per-seed, bootstrap and lesion-overlap tables of this README with the files in `results/`, runnable locally with `make test`
+- **Unit tests**: 82 tests covering split determinism, loss behaviour, clinical threshold logic, early stopping, augmentation correctness, weighted ensemble inference, the import and command-line options of the training script, the calibration and metric functions of the standalone script and the best-model evaluation of its recalibration mode, and the agreement of the first-screen result figures, the key results and the per-class, per-seed, bootstrap and lesion-overlap tables of this README with the files in `results/`, runnable locally with `make test`
 - **Reproducibility**: deterministic split for a given seed and fixed Python, NumPy and PyTorch seeds via `RNG_SEED`; albumentations is not seeded by them (see [Reproducibility](#reproducibility)); the saved seed-42 arrays reproduce the calibration figures exactly
 - **Automatic PDF report**: every run generates a complete results report including training curves, confusion matrices, ROC and Precision-Recall curves, Grad-CAM visualisations, clinical threshold reliability analysis, and per-class sensitivity/specificity tables
 
@@ -662,10 +662,11 @@ MyDrive/
 
 **3.** Key variables, set at the top of `CodigoTFG_DanielOrtiz.py`:
 ```python
-COLAB_DRIVE_FOLDER = 'ISIC2018_Task3'   # your Drive folder name
-RNG_SEED           = 42                  # change for robustness experiments
-RESUME_FROM_CHECKPOINTS = False          # True to resume from a previous run
-LOAD_TTA_FROM_DIR       = False          # full path of a previous output folder to recalibrate thresholds only
+COLAB_DRIVE_FOLDER  = "ISIC2018_Task3"  # your Drive folder name
+RNG_SEED = 42                           # change for robustness experiments
+RESUME_FROM_CHECKPOINTS = False         # True to resume from a previous run
+RESUME_DIR = ""                         # full path of the output folder of that run
+LOAD_TTA_FROM_DIR = False               # full path of a previous output folder to recalibrate thresholds only
 ```
 
 The script does not read the copies of these variables in the notebook. To change them, fork this repository, edit them in the fork's `CodigoTFG_DanielOrtiz.py` and replace the repository URL in the `git clone` command of the notebook's pipeline cell with the fork's URL. That cell clones the repository only when `/content/skin-lesion-classifier-CNN` does not exist. Otherwise it runs `git pull` on that copy, which keeps the URL it was cloned from, so delete that folder first if the cell already ran in the current runtime. The cell then copies the script over `/content/CodigoTFG_DanielOrtiz.py`, so edits made to that file are overwritten.
@@ -732,7 +733,7 @@ skin-lesion-classifier-CNN/
 ├── setup.py
 ├── pyproject.toml              ← pytest and coverage configuration
 ├── configs/
-│   └── config.yaml               # All hyperparameters (used by scripts/train.py for local execution)
+│   └── config.yaml               # Hyperparameters and paths (used by scripts/train.py for local execution)
 ├── src/
 │   └── skin_classifier/
 │       ├── data/
@@ -754,7 +755,7 @@ skin-lesion-classifier-CNN/
 │           ├── metrics.py        # Per-class sensitivity / specificity
 │           ├── gradcam.py        # Grad-CAM visualisation
 │           └── io.py             # Logging, file utilities
-├── tests/                        # 80 unit tests (pytest), also run in CI
+├── tests/                        # 82 unit tests (pytest), also run in CI
 │   ├── conftest.py
 │   ├── test_splits.py            # Split counts, ratios, determinism
 │   ├── test_transforms.py        # Augmentation levels and validation transform
@@ -764,9 +765,9 @@ skin-lesion-classifier-CNN/
 │   ├── test_early_stopping.py    # Mixed-score early stopping
 │   ├── test_ensemble.py          # Weighted ensemble inference
 │   ├── test_train_script.py      # Import and options of the training script
-│   ├── test_standalone_script.py # Standalone script functions against the package
+│   ├── test_standalone_script.py # Standalone script against the package and its recalibration mode
 │   ├── test_lesion_overlap_check.py  # Committed summary and alignment check
-│   └── test_readme_results.py    # README classification figures against results/
+│   └── test_readme_results.py    # README result figures against results/
 ├── .github/workflows/ci.yml      # Runs the test suite on every push
 ├── scripts/
 │   ├── train.py                  # Main entry point
@@ -820,7 +821,7 @@ skin-lesion-classifier-CNN/
 
 ## Development process
 
-The classification pipeline (tag `1.0`) was developed for the undergraduate thesis. The analyses added from `v1.1` onwards (the bootstrap, sweep, lesion-overlap and attention scripts, notebooks 03 to 05, the attention-supervision notebook and the figure scripts) were implemented with the assistance of Claude (Anthropic) from the author's specifications, and Claude was also used for documentation and language editing. The author designed every analysis, ran all experiments, reviewed all code and checked every reported figure against the result files. Later fixes to the code and the tests added with them were also implemented with the assistance of Claude and reviewed by the author.
+The classification pipeline (tag `1.0`) was developed for the undergraduate thesis. The analyses added from `v1.1` onwards (the bootstrap, sweep, lesion-overlap and attention scripts, notebooks 03 to 05, the attention-supervision notebook and the figure scripts) were implemented with the assistance of Claude (Anthropic) from the author's specifications, and Claude was also used for documentation and language editing. The author designed every analysis, ran all experiments, reviewed all code and checked every reported figure against the result files. Later fixes to the code and the tests added with them were also implemented with the assistance of Claude and reviewed by the author; the main fixes are listed in [`ERRATA.md`](ERRATA.md) (Spanish).
 
 ---
 

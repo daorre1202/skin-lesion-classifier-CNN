@@ -1,6 +1,6 @@
 """
-The first-screen classification figures, the key results and the per-class, per-seed, bootstrap
-and lesion-overlap tables of the README match the files under results/.
+The first-screen result figures, the key results and the per-class, per-seed, bootstrap and
+lesion-overlap tables of the README match the files under results/.
 """
 
 import json
@@ -103,6 +103,8 @@ def test_first_screen_and_key_results():
     assert f"Balanced accuracy of {run['clinical']['test_bacc']:.4f}" in line
     assert f"from {boot['malignant_bacc_argmax']:.4f} to {boot['malignant_bacc_thresholds']:.4f}" in line
     assert f"{summary['tta_bacc_mean']:.3f} ± {summary['tta_bacc_std']:.3f}" in line
+    badge = f"-{summary['tta_bacc_mean']:.3f}_±_{summary['tta_bacc_std']:.3f}-"
+    assert badge in next(l for l in README.splitlines() if l.startswith("![BACC]"))
     rows = {
         "Best individual model (ResNet-50)": run["models"]["resnet50"]["test_bacc"],
         "Weighted ensemble": run["ensemble"]["test_bacc"],
@@ -115,3 +117,35 @@ def test_first_screen_and_key_results():
     calibrated = numbers(cells("### Key results", "+ Clinical threshold calibration")[2])
     close(calibrated[0], boot["malignant_bacc_thresholds"], 4)
     close(calibrated[1], boot["malignant_bacc_thresholds"] - boot["malignant_bacc_argmax"], 3)
+
+
+def test_first_screen_attention_and_caveat():
+    stats = load("attention/attention_stats.json")
+    overlap = load("seed_42/lesion_overlap_summary.json")
+    lines = README.splitlines()
+    attention = next(l for l in lines if l.startswith("- **Attention.**"))
+    energy = stats["all_masked"]["malignant_vs_benign"]["energy_prop"]["mean"]
+    assert f"Over {stats['all_masked']['n']} test images" in attention
+    assert (f"for malignant classes ({energy[0]:.3f}) than for benign ones ({energy[1]:.3f})"
+            in attention)
+
+    # "Both findings also hold without a shared lesion": reference map and the three backbones
+    clean = overlap["groups"]["no_lesion_mate"]["n"]
+    subset_claim = attention.split("Both findings also hold", 1)[1]
+    assert subset_claim == (f" on the {clean} test images without a shared lesion, "
+                            "for the reference map and the maps of the three backbones.")
+    reference = stats["no_lesion_mate"]
+    assert reference["n"] == clean
+    assert reference["malignant_vs_benign"]["energy_prop"]["r_rb"] > 0
+    assert reference["error_vs_correct_resnet50"]["MEL"]["r_rb"] < 0
+    maps = load("attention_backbones/summary.json")
+    for name in ("resnet50_layer4", "densenet121", "efficientnet_b3"):
+        subset = maps[name]["no_lesion_mate"]
+        assert subset["n"] == clean
+        assert subset["malignant_vs_benign"]["r_rb"] > 0
+        assert subset["MEL_error_vs_correct"]["r_rb"] < 0
+
+    caveat = next(l for l in lines if l.startswith("- **Caveat.**"))
+    share = 100 * overlap["test_with_lesion_mate"] / overlap["test_with_lesion_id"]
+    assert f"{share:.0f}% of the HAM10000 test images share a lesion" in caveat
+    assert f"on the {clean} test images without a shared lesion" in caveat

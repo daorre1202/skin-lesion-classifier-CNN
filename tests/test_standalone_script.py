@@ -75,3 +75,34 @@ def test_evaluate_confusion_matrix_keeps_absent_classes():
     loader = [(torch.eye(n_classes)[:3], torch.arange(3))]
     cm = script_functions()["evaluate"](model, loader, torch.nn.CrossEntropyLoss(), CLASSES)[3]
     assert cm.shape == (n_classes, n_classes)
+
+
+def test_recalibration_mode_evaluates_the_best_model():
+    """Runs the block of main() that evaluates the best model in LOAD_TTA_FROM_DIR mode."""
+    tree = ast.parse(SCRIPT.read_text(encoding="utf-8"))
+    blocks = [n for n in ast.walk(tree) if isinstance(n, ast.Try)
+              and ast.unparse(n.body[0]).startswith("_bm_eval =")]
+    assert len(blocks) == 1
+    n_classes = len(CLASSES)
+    model = torch.nn.Linear(n_classes, n_classes, bias=False)
+    with torch.no_grad():
+        model.weight.copy_(torch.eye(n_classes))
+    other = torch.nn.Linear(n_classes, n_classes, bias=False)
+    torch.nn.init.zeros_(other.weight)  # predicts class 0 for every image
+    # Images of classes 0, 1 and 2, predicted as classes 0, 1 and 3
+    images, labels = torch.eye(n_classes)[[0, 1, 3]], torch.tensor([0, 1, 2])
+    messages = []
+    ns = script_functions()
+    ns.update({
+        "nn": torch.nn, "log": messages.append, "classes_used": CLASSES,
+        "DataLoader": lambda *a, **k: [(images, labels)], "NUM_WORKERS": 0,
+        "BATCH_SIZE": {"resnet50": 3}, "_best_model_l": "resnet50",
+        "_trained_models_l": {"densenet121": other, "resnet50": model}, "_test_dataset_l": None,
+    })
+    exec(compile(ast.Module(body=blocks, type_ignores=[]), str(SCRIPT), "exec"), ns)
+    assert "_metrics_df_l" in ns, messages
+    cm = ns["_final_cm_l"]
+    assert cm.shape == (n_classes, n_classes)
+    assert cm[0, 0] == cm[1, 1] == cm[2, 3] == 1 and cm.sum() == 3
+    table = ns["_metrics_df_l"].set_index("Clase")
+    assert table.loc["BCC", "FN"] == 1 and table.loc["AKIEC", "FP"] == 1
